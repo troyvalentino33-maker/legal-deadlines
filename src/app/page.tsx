@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import styles from "./page.module.css";
 import { getCurrentUser } from "@/lib/auth";
 import { listDeadlines } from "@/lib/db";
-import { KINDS, daysUntil, dueLabel, needsAttention } from "@/lib/deadlines";
+import { KINDS, REPEATS, daysUntil, dueLabel, needsAttention, repeatLabel } from "@/lib/deadlines";
 import { addDeadline, editDeadline, removeDeadline, toggleDone } from "./actions";
 import { logout } from "./auth-actions";
 
@@ -129,6 +129,16 @@ async function Dashboard({ userId }: { userId: number }) {
               ))}
             </select>
           </label>
+          <label className={styles.field}>
+            <span className={styles.label}>Repeat</span>
+            <select className={styles.select} name="repeat" defaultValue="">
+              {REPEATS.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         <button className={styles.submit} type="submit">
           Add deadline
@@ -159,6 +169,9 @@ async function Dashboard({ userId }: { userId: number }) {
                     <div className={styles.itemTitle}>{d.title}</div>
                     <div className={styles.itemMeta}>
                       <span className={styles.kind}>{d.kind}</span>
+                      {d.repeat ? (
+                        <span className={styles.repeat}>&#8635; {repeatLabel(d.repeat)}</span>
+                      ) : null}
                       {d.matter ? `${d.matter} · ` : ""}
                       {d.due}
                     </div>
@@ -209,6 +222,16 @@ async function Dashboard({ userId }: { userId: number }) {
                           {KINDS.map((k) => (
                             <option key={k} value={k}>
                               {k}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className={styles.field}>
+                        <span className={styles.label}>Repeat</span>
+                        <select className={styles.select} name="repeat" defaultValue={d.repeat}>
+                          {REPEATS.map((r) => (
+                            <option key={r.value} value={r.value}>
+                              {r.label}
                             </option>
                           ))}
                         </select>

@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import type { Deadline, DeadlineKind } from "./deadlines";
+import type { Deadline, DeadlineKind, Repeat } from "./deadlines";
 
 const globalForDb = globalThis as unknown as { deadlineDb?: DatabaseSync };
 
@@ -35,6 +35,7 @@ function open(): DatabaseSync {
       matter TEXT NOT NULL DEFAULT '',
       due TEXT NOT NULL,
       kind TEXT NOT NULL DEFAULT 'Other',
+      repeat TEXT NOT NULL DEFAULT '',
       done INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS reminder_log (
@@ -45,6 +46,7 @@ function open(): DatabaseSync {
     );
   `);
   ensureColumn(db, "deadlines", "user_id", "INTEGER");
+  ensureColumn(db, "deadlines", "repeat", "TEXT NOT NULL DEFAULT ''");
   return db;
 }
 
@@ -129,52 +131,78 @@ type Row = {
   matter: string;
   due: string;
   kind: string;
+  repeat: string;
   done: number;
 };
+
+function toDeadline(r: Row): Deadline {
+  return {
+    id: r.id,
+    title: r.title,
+    matter: r.matter,
+    due: r.due,
+    kind: r.kind as DeadlineKind,
+    repeat: r.repeat as Repeat,
+    done: r.done === 1,
+  };
+}
 
 export function listDeadlines(userId: number): Deadline[] {
   const rows = getDb()
     .prepare(
-      "SELECT id, title, matter, due, kind, done FROM deadlines WHERE user_id = ?",
+      "SELECT id, title, matter, due, kind, repeat, done FROM deadlines WHERE user_id = ?",
     )
     .all(userId) as Row[];
 
-  return rows
-    .map((r) => ({
-      id: r.id,
-      title: r.title,
-      matter: r.matter,
-      due: r.due,
-      kind: r.kind as DeadlineKind,
-      done: r.done === 1,
-    }))
-    .sort((a, b) => {
-      if (a.done !== b.done) return a.done ? 1 : -1;
-      return a.due.localeCompare(b.due);
-    });
+  return rows.map(toDeadline).sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    return a.due.localeCompare(b.due);
+  });
+}
+
+export function getDeadline(userId: number, id: number): Deadline | null {
+  const row = getDb()
+    .prepare(
+      "SELECT id, title, matter, due, kind, repeat, done FROM deadlines WHERE id = ? AND user_id = ?",
+    )
+    .get(id, userId) as Row | undefined;
+  return row ? toDeadline(row) : null;
+}
+
+/** True when an identical open deadline already exists (guards against duplicates). */
+export function openOccurrenceExists(
+  userId: number,
+  d: { title: string; matter: string; due: string; repeat: Repeat },
+): boolean {
+  const row = getDb()
+    .prepare(
+      "SELECT 1 AS x FROM deadlines WHERE user_id = ? AND title = ? AND matter = ? AND due = ? AND repeat = ? AND done = 0",
+    )
+    .get(userId, d.title, d.matter, d.due, d.repeat);
+  return row !== undefined;
 }
 
 export function insertDeadline(
   userId: number,
-  d: { title: string; matter: string; due: string; kind: DeadlineKind },
+  d: { title: string; matter: string; due: string; kind: DeadlineKind; repeat: Repeat },
 ): void {
   getDb()
     .prepare(
-      "INSERT INTO deadlines (user_id, title, matter, due, kind, done) VALUES (?, ?, ?, ?, ?, 0)",
+      "INSERT INTO deadlines (user_id, title, matter, due, kind, repeat, done) VALUES (?, ?, ?, ?, ?, ?, 0)",
     )
-    .run(userId, d.title, d.matter, d.due, d.kind);
+    .run(userId, d.title, d.matter, d.due, d.kind, d.repeat);
 }
 
 export function updateDeadline(
   userId: number,
   id: number,
-  d: { title: string; matter: string; due: string; kind: DeadlineKind },
+  d: { title: string; matter: string; due: string; kind: DeadlineKind; repeat: Repeat },
 ): void {
   getDb()
     .prepare(
-      "UPDATE deadlines SET title = ?, matter = ?, due = ?, kind = ? WHERE id = ? AND user_id = ?",
+      "UPDATE deadlines SET title = ?, matter = ?, due = ?, kind = ?, repeat = ? WHERE id = ? AND user_id = ?",
     )
-    .run(d.title, d.matter, d.due, d.kind, id, userId);
+    .run(d.title, d.matter, d.due, d.kind, d.repeat, id, userId);
 }
 
 export function setDone(userId: number, id: number, done: boolean): void {
