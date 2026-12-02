@@ -1,4 +1,4 @@
-// The app's logo mark: a green badge with a calendar and a check.
+// The app's logo mark: a green badge with the scales of justice.
 // Kept as an inline SVG so it stays crisp everywhere and matches icon.svg.
 export function Logo({ className }: { className?: string }) {
   return (
@@ -18,26 +18,16 @@ export function Logo({ className }: { className?: string }) {
         </linearGradient>
       </defs>
       <rect width="32" height="32" rx="8" fill="url(#dl-logo-gradient)" />
-      <rect x="7.5" y="9" width="17" height="15.5" rx="3" fill="#ffffff" />
-      <line
-        x1="7.5"
-        y1="13.6"
-        x2="24.5"
-        y2="13.6"
-        stroke="#0b7d46"
-        strokeOpacity="0.16"
-        strokeWidth="1.6"
-      />
-      <rect x="11" y="6.2" width="2.4" height="5.2" rx="1.2" fill="#ffffff" />
-      <rect x="18.6" y="6.2" width="2.4" height="5.2" rx="1.2" fill="#ffffff" />
-      <path
-        d="M11.4 18.4l3.3 3.3 6-6.6"
-        fill="none"
-        stroke="#0b7d46"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <line x1="16" y1="7" x2="16" y2="23" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" />
+      <line x1="8" y1="8" x2="24" y2="8" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="16" cy="7" r="1.8" fill="#ffffff" />
+      <line x1="8" y1="8" x2="5.6" y2="14.5" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
+      <line x1="8" y1="8" x2="10.4" y2="14.5" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M5.6 14.5h4.8a2.4 2.4 0 0 1-4.8 0z" fill="#ffffff" />
+      <line x1="24" y1="8" x2="21.6" y2="14.5" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
+      <line x1="24" y1="8" x2="26.4" y2="14.5" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M21.6 14.5h4.8a2.4 2.4 0 0 1-4.8 0z" fill="#ffffff" />
+      <path d="M12.5 25.5h7l-1.2-2h-4.6z" fill="#ffffff" />
     </svg>
   );
 }
