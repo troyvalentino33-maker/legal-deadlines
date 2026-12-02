@@ -5,7 +5,7 @@ import styles from "./page.module.css";
 import { getCurrentUser } from "@/lib/auth";
 import { listDeadlines } from "@/lib/db";
 import { KINDS, daysUntil, dueLabel, needsAttention } from "@/lib/deadlines";
-import { addDeadline, removeDeadline, toggleDone } from "./actions";
+import { addDeadline, editDeadline, removeDeadline, toggleDone } from "./actions";
 import { logout } from "./auth-actions";
 
 function badgeClass(days: number): string {
@@ -143,34 +143,82 @@ async function Dashboard({ userId }: { userId: number }) {
             const days = daysUntil(d.due);
             return (
               <li key={d.id} className={`${styles.item} ${d.done ? styles.done : ""}`}>
-                <form className={styles.iconForm} action={toggleDone}>
-                  <input type="hidden" name="id" value={d.id} />
-                  <input type="hidden" name="done" value={d.done ? "1" : "0"} />
-                  <button
-                    className={styles.check}
-                    type="submit"
-                    aria-label={d.done ? "Mark as not done" : "Mark as done"}
-                  >
-                    {d.done ? "✓" : ""}
-                  </button>
-                </form>
-                <div className={styles.itemMain}>
-                  <div className={styles.itemTitle}>{d.title}</div>
-                  <div className={styles.itemMeta}>
-                    <span className={styles.kind}>{d.kind}</span>
-                    {d.matter ? `${d.matter} · ` : ""}
-                    {d.due}
+                <div className={styles.row}>
+                  <form className={styles.iconForm} action={toggleDone}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <input type="hidden" name="done" value={d.done ? "1" : "0"} />
+                    <button
+                      className={styles.check}
+                      type="submit"
+                      aria-label={d.done ? "Mark as not done" : "Mark as done"}
+                    >
+                      {d.done ? "✓" : ""}
+                    </button>
+                  </form>
+                  <div className={styles.itemMain}>
+                    <div className={styles.itemTitle}>{d.title}</div>
+                    <div className={styles.itemMeta}>
+                      <span className={styles.kind}>{d.kind}</span>
+                      {d.matter ? `${d.matter} · ` : ""}
+                      {d.due}
+                    </div>
                   </div>
+                  {!d.done && (
+                    <span className={`${styles.badge} ${badgeClass(days)}`}>{dueLabel(days)}</span>
+                  )}
+                  <form className={styles.iconForm} action={removeDeadline}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <button className={styles.del} type="submit" aria-label="Delete deadline">
+                      ×
+                    </button>
+                  </form>
                 </div>
-                {!d.done && (
-                  <span className={`${styles.badge} ${badgeClass(days)}`}>{dueLabel(days)}</span>
-                )}
-                <form className={styles.iconForm} action={removeDeadline}>
-                  <input type="hidden" name="id" value={d.id} />
-                  <button className={styles.del} type="submit" aria-label="Delete deadline">
-                    ×
-                  </button>
-                </form>
+                <details className={styles.edit}>
+                  <summary className={styles.editToggle}>Edit</summary>
+                  <form className={styles.editForm} action={editDeadline}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <div className={styles.formRow}>
+                      <label className={styles.field}>
+                        <span className={styles.label}>What is due?</span>
+                        <input className={styles.input} name="title" defaultValue={d.title} required />
+                      </label>
+                      <label className={styles.field}>
+                        <span className={styles.label}>Matter / client</span>
+                        <input
+                          className={styles.input}
+                          name="matter"
+                          defaultValue={d.matter}
+                          placeholder="e.g. Okafor v. State"
+                        />
+                      </label>
+                    </div>
+                    <div className={styles.formRow}>
+                      <label className={styles.field}>
+                        <span className={styles.label}>Due date</span>
+                        <input
+                          className={styles.input}
+                          type="date"
+                          name="due"
+                          defaultValue={d.due}
+                          required
+                        />
+                      </label>
+                      <label className={styles.field}>
+                        <span className={styles.label}>Type</span>
+                        <select className={styles.select} name="kind" defaultValue={d.kind}>
+                          {KINDS.map((k) => (
+                            <option key={k} value={k}>
+                              {k}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <button className={styles.submit} type="submit">
+                      Save changes
+                    </button>
+                  </form>
+                </details>
               </li>
             );
           })}

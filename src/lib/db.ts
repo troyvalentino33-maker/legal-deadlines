@@ -165,6 +165,18 @@ export function insertDeadline(
     .run(userId, d.title, d.matter, d.due, d.kind);
 }
 
+export function updateDeadline(
+  userId: number,
+  id: number,
+  d: { title: string; matter: string; due: string; kind: DeadlineKind },
+): void {
+  getDb()
+    .prepare(
+      "UPDATE deadlines SET title = ?, matter = ?, due = ?, kind = ? WHERE id = ? AND user_id = ?",
+    )
+    .run(d.title, d.matter, d.due, d.kind, id, userId);
+}
+
 export function setDone(userId: number, id: number, done: boolean): void {
   getDb().prepare("UPDATE deadlines SET done = ? WHERE id = ? AND user_id = ?").run(
     done ? 1 : 0,

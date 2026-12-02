@@ -230,9 +230,47 @@
   border: 1px solid #e6e7ea;
   border-radius: 10px;
   padding: 14px 16px;
+}
+
+.row {
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+.edit {
+  margin-top: 10px;
+}
+
+.editToggle {
+  display: inline-block;
+  list-style: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: #4b4f56;
+  background: #ffffff;
+  border: 1px solid #d9dade;
+  border-radius: 8px;
+  padding: 4px 10px;
+}
+
+.editToggle::-webkit-details-marker {
+  display: none;
+}
+
+.editToggle:hover {
+  border-color: #0f9d58;
+  color: #0f9d58;
+}
+
+.editForm {
+  margin-top: 10px;
+  border-top: 1px solid #eceef1;
+  padding-top: 12px;
+}
+
+.editForm .formRow + .formRow {
+  margin-top: 10px;
 }
 
 .done {
