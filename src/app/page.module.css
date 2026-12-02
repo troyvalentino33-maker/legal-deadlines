@@ -142,12 +142,34 @@
   text-decoration: line-through;
 }
 
+.iconForm {
+  display: inline-flex;
+  flex: none;
+}
+
 .check {
-  width: 20px;
-  height: 20px;
-  accent-color: #0f9d58;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #cfd1d6;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1;
   cursor: pointer;
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.check:hover {
+  border-color: #0f9d58;
+}
+
+.done .check {
+  background: #0f9d58;
+  border-color: #0f9d58;
 }
 
 .itemMain {
