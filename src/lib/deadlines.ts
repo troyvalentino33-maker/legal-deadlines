@@ -29,3 +29,23 @@ export function dueLabel(days: number): string {
   if (days === 1) return "Due tomorrow";
   return `Due in ${days} days`;
 }
+
+/**
+ * How urgent a deadline is, for reminding the lawyer.
+ * null means it's still far off and doesn't need a nudge yet.
+ */
+export const REMINDER_WINDOW_DAYS = 7;
+
+export type ReminderLevel = "overdue" | "today" | "soon";
+
+export function reminderLevel(days: number): ReminderLevel | null {
+  if (days < 0) return "overdue";
+  if (days === 0) return "today";
+  if (days <= REMINDER_WINDOW_DAYS) return "soon";
+  return null;
+}
+
+/** True when an undone deadline is overdue or lands within the reminder window. */
+export function needsAttention(due: string): boolean {
+  return reminderLevel(daysUntil(due)) !== null;
+}

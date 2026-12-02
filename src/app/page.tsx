@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import styles from "./page.module.css";
 import { getCurrentUser } from "@/lib/auth";
 import { listDeadlines } from "@/lib/db";
-import { KINDS, daysUntil, dueLabel } from "@/lib/deadlines";
+import { KINDS, daysUntil, dueLabel, needsAttention } from "@/lib/deadlines";
 import { addDeadline, removeDeadline, toggleDone } from "./actions";
 import { logout } from "./auth-actions";
 
@@ -53,8 +53,40 @@ async function Dashboard({ userId }: { userId: number }) {
   const openCount = items.filter((d) => !d.done).length;
   const overdueCount = items.filter((d) => !d.done && daysUntil(d.due) < 0).length;
 
+  const reminders = items
+    .filter((d) => !d.done && needsAttention(d.due))
+    .sort((a, b) => daysUntil(a.due) - daysUntil(b.due));
+
   return (
     <>
+      {reminders.length > 0 ? (
+        <section className={styles.reminders}>
+          <div className={styles.remindersHead}>
+            <span className={styles.remindersTitle}>
+              {reminders.length} deadline{reminders.length === 1 ? "" : "s"} need
+              {reminders.length === 1 ? "s" : ""} your attention
+            </span>
+            <span className={styles.remindersHint}>Overdue first, then anything due within 7 days.</span>
+          </div>
+          <ul className={styles.remindersList}>
+            {reminders.map((d) => {
+              const days = daysUntil(d.due);
+              return (
+                <li key={d.id} className={styles.reminderItem}>
+                  <span className={styles.reminderText}>
+                    <strong>{d.title}</strong>
+                    {d.matter ? ` · ${d.matter}` : ""}
+                  </span>
+                  <span className={`${styles.badge} ${badgeClass(days)}`}>{dueLabel(days)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : (
+        <div className={styles.allClear}>You&rsquo;re all clear — nothing due in the next 7 days.</div>
+      )}
+
       <div className={styles.stats}>
         <div className={styles.stat}>
           <div className={styles.statValue}>{openCount}</div>
