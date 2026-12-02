@@ -37,6 +37,12 @@ function open(): DatabaseSync {
       kind TEXT NOT NULL DEFAULT 'Other',
       done INTEGER NOT NULL DEFAULT 0
     );
+    CREATE TABLE IF NOT EXISTS reminder_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      sent_on TEXT NOT NULL,
+      UNIQUE(user_id, sent_on)
+    );
   `);
   ensureColumn(db, "deadlines", "user_id", "INTEGER");
   return db;
@@ -94,6 +100,25 @@ export function getSession(token: string): { user_id: number; expires_at: number
 
 export function deleteSession(token: string): void {
   getDb().prepare("DELETE FROM sessions WHERE token = ?").run(token);
+}
+
+/* ---------- reminder log (one digest per user per day) ---------- */
+
+export function listAllUsers(): User[] {
+  return getDb().prepare("SELECT id, email FROM users").all() as User[];
+}
+
+export function reminderSentOn(userId: number, day: string): boolean {
+  const row = getDb()
+    .prepare("SELECT 1 AS x FROM reminder_log WHERE user_id = ? AND sent_on = ?")
+    .get(userId, day);
+  return row !== undefined;
+}
+
+export function recordReminder(userId: number, day: string): void {
+  getDb()
+    .prepare("INSERT OR IGNORE INTO reminder_log (user_id, sent_on) VALUES (?, ?)")
+    .run(userId, day);
 }
 
 /* ---------- deadlines (scoped to a user) ---------- */
