@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { login } from "../auth-actions";
+import { Logo } from "../logo";
 import styles from "../auth.module.css";
 
 export default function LoginPage({
@@ -11,7 +12,10 @@ export default function LoginPage({
   return (
     <div className={styles.page}>
       <div className={styles.card}>
-        <h1 className={styles.title}>Log in</h1>
+        <div className={styles.brand}>
+          <Logo className={styles.logo} />
+          <h1 className={styles.title}>Log in</h1>
+        </div>
         <p className={styles.sub}>Welcome back to your deadline tracker.</p>
 
         <Suspense fallback={null}>

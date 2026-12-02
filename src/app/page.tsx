@@ -8,6 +8,7 @@ import { KINDS, REPEATS, daysUntil, dueLabel, needsAttention } from "@/lib/deadl
 import { addDeadline } from "./actions";
 import { logout } from "./auth-actions";
 import { DeadlineList } from "./deadline-list";
+import { Logo } from "./logo";
 
 function badgeClass(days: number): string {
   if (days < 0) return styles.badgeOverdue;
@@ -37,7 +38,10 @@ async function AuthenticatedHome() {
     <>
       <header className={styles.header}>
         <div className={styles.headerTop}>
-          <h1 className={styles.title}>Deadline tracker</h1>
+          <div className={styles.brand}>
+            <Logo className={styles.logo} />
+            <h1 className={styles.title}>Deadline tracker</h1>
+          </div>
           <div className={styles.account}>
             <span className={styles.user}>{user.email}</span>
             <form action={logout}>

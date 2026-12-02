@@ -23,6 +23,18 @@
   flex-wrap: wrap;
 }
 
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
 .account {
   display: flex;
   align-items: center;

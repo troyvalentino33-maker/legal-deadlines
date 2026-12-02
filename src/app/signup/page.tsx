@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { signup } from "../auth-actions";
+import { Logo } from "../logo";
 import styles from "../auth.module.css";
 
 const ERRORS: Record<string, string> = {
@@ -16,7 +17,10 @@ export default function SignupPage({
   return (
     <div className={styles.page}>
       <div className={styles.card}>
-        <h1 className={styles.title}>Create your account</h1>
+        <div className={styles.brand}>
+          <Logo className={styles.logo} />
+          <h1 className={styles.title}>Create your account</h1>
+        </div>
         <p className={styles.sub}>Your deadlines stay private to you.</p>
 
         <Suspense fallback={null}>
