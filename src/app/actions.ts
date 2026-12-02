@@ -1,10 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getCurrentUser } from "@/lib/auth";
 import { deleteDeadline, insertDeadline, setDone } from "@/lib/db";
 import { KINDS, type DeadlineKind } from "@/lib/deadlines";
 
 export async function addDeadline(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) return;
+
   const title = String(formData.get("title") ?? "").trim();
   const due = String(formData.get("due") ?? "").trim();
   if (!title || !due) return;
@@ -13,21 +17,29 @@ export async function addDeadline(formData: FormData) {
   const rawKind = String(formData.get("kind") ?? "Other");
   const kind = (KINDS.includes(rawKind as DeadlineKind) ? rawKind : "Other") as DeadlineKind;
 
-  insertDeadline({ title, matter, due, kind });
+  insertDeadline(user.id, { title, matter, due, kind });
   revalidatePath("/");
 }
 
 export async function toggleDone(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) return;
+
   const id = Number(formData.get("id"));
   if (!Number.isFinite(id)) return;
+
   const currentlyDone = formData.get("done") === "1";
-  setDone(id, !currentlyDone);
+  setDone(user.id, id, !currentlyDone);
   revalidatePath("/");
 }
 
 export async function removeDeadline(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) return;
+
   const id = Number(formData.get("id"));
   if (!Number.isFinite(id)) return;
-  deleteDeadline(id);
+
+  deleteDeadline(user.id, id);
   revalidatePath("/");
 }

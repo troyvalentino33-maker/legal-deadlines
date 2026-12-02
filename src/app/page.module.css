@@ -15,6 +15,44 @@
   margin-bottom: 24px;
 }
 
+.headerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user {
+  font-size: 13px;
+  color: #6b6e75;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logout {
+  background: #ffffff;
+  border: 1px solid #d9dade;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: #4b4f56;
+  cursor: pointer;
+}
+
+.logout:hover {
+  border-color: #c0392b;
+  color: #c0392b;
+}
+
 .title {
   font-size: 26px;
   font-weight: 600;

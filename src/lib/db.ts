@@ -3,6 +3,101 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import type { Deadline, DeadlineKind } from "./deadlines";
 
+const globalForDb = globalThis as unknown as { deadlineDb?: DatabaseSync };
+
+function ensureColumn(db: DatabaseSync, table: string, column: string, type: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
+}
+
+function open(): DatabaseSync {
+  const dir = path.join(process.cwd(), "data");
+  mkdirSync(dir, { recursive: true });
+  const db = new DatabaseSync(path.join(dir, "deadlines.db"));
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS deadlines (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      title TEXT NOT NULL,
+      matter TEXT NOT NULL DEFAULT '',
+      due TEXT NOT NULL,
+      kind TEXT NOT NULL DEFAULT 'Other',
+      done INTEGER NOT NULL DEFAULT 0
+    );
+  `);
+  ensureColumn(db, "deadlines", "user_id", "INTEGER");
+  return db;
+}
+
+function getDb(): DatabaseSync {
+  if (!globalForDb.deadlineDb) globalForDb.deadlineDb = open();
+  return globalForDb.deadlineDb;
+}
+
+/* ---------- users ---------- */
+
+export type User = { id: number; email: string };
+type UserRow = { id: number; email: string; password_hash: string };
+
+export function createUser(email: string, passwordHash: string): User | null {
+  try {
+    const info = getDb()
+      .prepare("INSERT INTO users (email, password_hash, created_at) VALUES (?, ?, ?)")
+      .run(email, passwordHash, new Date().toISOString());
+    return { id: Number(info.lastInsertRowid), email };
+  } catch {
+    return null; // email already registered
+  }
+}
+
+export function findUserByEmail(email: string): UserRow | null {
+  const row = getDb()
+    .prepare("SELECT id, email, password_hash FROM users WHERE email = ?")
+    .get(email) as UserRow | undefined;
+  return row ?? null;
+}
+
+export function findUserById(id: number): User | null {
+  const row = getDb().prepare("SELECT id, email FROM users WHERE id = ?").get(id) as
+    | User
+    | undefined;
+  return row ?? null;
+}
+
+/* ---------- sessions ---------- */
+
+export function createSession(token: string, userId: number, expiresAt: number): void {
+  getDb()
+    .prepare("INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)")
+    .run(token, userId, expiresAt);
+}
+
+export function getSession(token: string): { user_id: number; expires_at: number } | null {
+  const row = getDb()
+    .prepare("SELECT user_id, expires_at FROM sessions WHERE token = ?")
+    .get(token) as { user_id: number; expires_at: number } | undefined;
+  return row ?? null;
+}
+
+export function deleteSession(token: string): void {
+  getDb().prepare("DELETE FROM sessions WHERE token = ?").run(token);
+}
+
+/* ---------- deadlines (scoped to a user) ---------- */
+
 type Row = {
   id: number;
   title: string;
@@ -12,35 +107,12 @@ type Row = {
   done: number;
 };
 
-// Reuse one connection across hot reloads so we don't open many files.
-const globalForDb = globalThis as unknown as { deadlineDb?: DatabaseSync };
-
-function open(): DatabaseSync {
-  const dir = path.join(process.cwd(), "data");
-  mkdirSync(dir, { recursive: true });
-  const db = new DatabaseSync(path.join(dir, "deadlines.db"));
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS deadlines (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT NOT NULL,
-      matter TEXT NOT NULL DEFAULT '',
-      due TEXT NOT NULL,
-      kind TEXT NOT NULL DEFAULT 'Other',
-      done INTEGER NOT NULL DEFAULT 0
-    )
-  `);
-  return db;
-}
-
-function getDb(): DatabaseSync {
-  if (!globalForDb.deadlineDb) globalForDb.deadlineDb = open();
-  return globalForDb.deadlineDb;
-}
-
-export function listDeadlines(): Deadline[] {
+export function listDeadlines(userId: number): Deadline[] {
   const rows = getDb()
-    .prepare("SELECT id, title, matter, due, kind, done FROM deadlines")
-    .all() as Row[];
+    .prepare(
+      "SELECT id, title, matter, due, kind, done FROM deadlines WHERE user_id = ?",
+    )
+    .all(userId) as Row[];
 
   return rows
     .map((r) => ({
@@ -57,21 +129,25 @@ export function listDeadlines(): Deadline[] {
     });
 }
 
-export function insertDeadline(d: {
-  title: string;
-  matter: string;
-  due: string;
-  kind: DeadlineKind;
-}): void {
+export function insertDeadline(
+  userId: number,
+  d: { title: string; matter: string; due: string; kind: DeadlineKind },
+): void {
   getDb()
-    .prepare("INSERT INTO deadlines (title, matter, due, kind, done) VALUES (?, ?, ?, ?, 0)")
-    .run(d.title, d.matter, d.due, d.kind);
+    .prepare(
+      "INSERT INTO deadlines (user_id, title, matter, due, kind, done) VALUES (?, ?, ?, ?, ?, 0)",
+    )
+    .run(userId, d.title, d.matter, d.due, d.kind);
 }
 
-export function setDone(id: number, done: boolean): void {
-  getDb().prepare("UPDATE deadlines SET done = ? WHERE id = ?").run(done ? 1 : 0, id);
+export function setDone(userId: number, id: number, done: boolean): void {
+  getDb().prepare("UPDATE deadlines SET done = ? WHERE id = ? AND user_id = ?").run(
+    done ? 1 : 0,
+    id,
+    userId,
+  );
 }
 
-export function deleteDeadline(id: number): void {
-  getDb().prepare("DELETE FROM deadlines WHERE id = ?").run(id);
+export function deleteDeadline(userId: number, id: number): void {
+  getDb().prepare("DELETE FROM deadlines WHERE id = ? AND user_id = ?").run(id, userId);
 }

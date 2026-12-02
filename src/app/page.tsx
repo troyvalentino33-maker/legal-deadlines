@@ -1,9 +1,12 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import styles from "./page.module.css";
+import { getCurrentUser } from "@/lib/auth";
 import { listDeadlines } from "@/lib/db";
 import { KINDS, daysUntil, dueLabel } from "@/lib/deadlines";
 import { addDeadline, removeDeadline, toggleDone } from "./actions";
+import { logout } from "./auth-actions";
 
 function badgeClass(days: number): string {
   if (days < 0) return styles.badgeOverdue;
@@ -11,28 +14,41 @@ function badgeClass(days: number): string {
   return styles.badgeOk;
 }
 
-export default function Home() {
+export default async function Home() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
   return (
     <div className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.header}>
-          <h1 className={styles.title}>Deadline tracker</h1>
+          <div className={styles.headerTop}>
+            <h1 className={styles.title}>Deadline tracker</h1>
+            <div className={styles.account}>
+              <span className={styles.user}>{user.email}</span>
+              <form action={logout}>
+                <button className={styles.logout} type="submit">
+                  Log out
+                </button>
+              </form>
+            </div>
+          </div>
           <p className={styles.subtitle}>
             Never miss a filing or hearing date. Saved on the server, so it works from any device.
           </p>
         </header>
         <Suspense fallback={<div className={styles.empty}>Loading deadlines…</div>}>
-          <Dashboard />
+          <Dashboard userId={user.id} />
         </Suspense>
       </div>
     </div>
   );
 }
 
-async function Dashboard() {
+async function Dashboard({ userId }: { userId: number }) {
   // Read freshly on every request instead of at build time.
   await connection();
-  const items = listDeadlines();
+  const items = listDeadlines(userId);
 
   const openCount = items.filter((d) => !d.done).length;
   const overdueCount = items.filter((d) => !d.done && daysUntil(d.due) < 0).length;
