@@ -4,18 +4,10 @@ import { redirect } from "next/navigation";
 import styles from "./page.module.css";
 import { getCurrentUser } from "@/lib/auth";
 import { listDeadlines } from "@/lib/db";
-import {
-  KINDS,
-  REPEATS,
-  REMINDER_WINDOW_DAYS,
-  daysUntil,
-  dueLabel,
-  needsAttention,
-  repeatLabel,
-  type Deadline,
-} from "@/lib/deadlines";
-import { addDeadline, editDeadline, removeDeadline, toggleDone } from "./actions";
+import { KINDS, REPEATS, daysUntil, dueLabel, needsAttention } from "@/lib/deadlines";
+import { addDeadline } from "./actions";
 import { logout } from "./auth-actions";
+import { DeadlineList } from "./deadline-list";
 
 function badgeClass(days: number): string {
   if (days < 0) return styles.badgeOverdue;
@@ -71,16 +63,12 @@ async function Dashboard({ userId }: { userId: number }) {
   await connection();
   const items = listDeadlines(userId);
 
-  const open = items.filter((d) => !d.done);
-  const overdue = open.filter((d) => daysUntil(d.due) < 0);
-  const dueSoon = open.filter(
-    (d) => daysUntil(d.due) >= 0 && daysUntil(d.due) <= REMINDER_WINDOW_DAYS,
-  );
-  const upcoming = open.filter((d) => daysUntil(d.due) > REMINDER_WINDOW_DAYS);
-  const completed = items.filter((d) => d.done);
+  const openCount = items.filter((d) => !d.done).length;
+  const overdueCount = items.filter((d) => !d.done && daysUntil(d.due) < 0).length;
 
-  const openCount = open.length;
-  const overdueCount = overdue.length;
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const todayISO = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
   const reminders = items
     .filter((d) => !d.done && needsAttention(d.due))
@@ -174,132 +162,9 @@ async function Dashboard({ userId }: { userId: number }) {
         </button>
       </form>
 
-      {items.length === 0 ? (
-        <div className={styles.empty}>No deadlines yet. Add your first one above.</div>
-      ) : (
-        <div className={styles.groups}>
-          <DeadlineGroup title="Overdue" items={overdue} />
-          <DeadlineGroup title="Due soon" items={dueSoon} />
-          <DeadlineGroup title="Upcoming" items={upcoming} />
-          <DeadlineGroup title="Completed" items={completed} />
-        </div>
-      )}
+      <DeadlineList items={items} today={todayISO} />
     </>
   );
 }
 
-function DeadlineGroup({ title, items }: { title: string; items: Deadline[] }) {
-  if (items.length === 0) return null;
 
-  return (
-    <section className={styles.group}>
-      <h2 className={styles.groupTitle}>
-        {title}
-        <span className={styles.groupCount}>{items.length}</span>
-      </h2>
-      <ul className={styles.list}>
-        {items.map((d) => (
-          <DeadlineItem key={d.id} d={d} />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function DeadlineItem({ d }: { d: Deadline }) {
-  const days = daysUntil(d.due);
-
-  return (
-    <li className={`${styles.item} ${d.done ? styles.done : ""}`}>
-      <div className={styles.row}>
-        <form className={styles.iconForm} action={toggleDone}>
-          <input type="hidden" name="id" value={d.id} />
-          <input type="hidden" name="done" value={d.done ? "1" : "0"} />
-          <button
-            className={styles.check}
-            type="submit"
-            aria-label={d.done ? "Mark as not done" : "Mark as done"}
-          >
-            {d.done ? "✓" : ""}
-          </button>
-        </form>
-        <div className={styles.itemMain}>
-          <div className={styles.itemTitle}>{d.title}</div>
-          <div className={styles.itemMeta}>
-            <span className={styles.kind}>{d.kind}</span>
-            {d.repeat ? (
-              <span className={styles.repeat}>&#8635; {repeatLabel(d.repeat)}</span>
-            ) : null}
-            {d.matter ? `${d.matter} · ` : ""}
-            {d.due}
-          </div>
-        </div>
-        {!d.done && (
-          <span className={`${styles.badge} ${badgeClass(days)}`}>{dueLabel(days)}</span>
-        )}
-        <form className={styles.iconForm} action={removeDeadline}>
-          <input type="hidden" name="id" value={d.id} />
-          <button className={styles.del} type="submit" aria-label="Delete deadline">
-            ×
-          </button>
-        </form>
-      </div>
-      <details className={styles.edit}>
-        <summary className={styles.editToggle}>Edit</summary>
-        <form className={styles.editForm} action={editDeadline}>
-          <input type="hidden" name="id" value={d.id} />
-          <div className={styles.formRow}>
-            <label className={styles.field}>
-              <span className={styles.label}>What is due?</span>
-              <input className={styles.input} name="title" defaultValue={d.title} required />
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>Matter / client</span>
-              <input
-                className={styles.input}
-                name="matter"
-                defaultValue={d.matter}
-                placeholder="e.g. Okafor v. State"
-              />
-            </label>
-          </div>
-          <div className={styles.formRow}>
-            <label className={styles.field}>
-              <span className={styles.label}>Due date</span>
-              <input
-                className={styles.input}
-                type="date"
-                name="due"
-                defaultValue={d.due}
-                required
-              />
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>Type</span>
-              <select className={styles.select} name="kind" defaultValue={d.kind}>
-                {KINDS.map((k) => (
-                  <option key={k} value={k}>
-                    {k}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>Repeat</span>
-              <select className={styles.select} name="repeat" defaultValue={d.repeat}>
-                {REPEATS.map((r) => (
-                  <option key={r.value} value={r.value}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <button className={styles.submit} type="submit">
-            Save changes
-          </button>
-        </form>
-      </details>
-    </li>
-  );
-}

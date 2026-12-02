@@ -27,9 +27,9 @@ export function repeatLabel(repeat: Repeat): string {
   return REPEATS.find((r) => r.value === repeat)?.label ?? "";
 }
 
-/** Whole days from today until the due date. Negative means overdue. */
-export function daysUntil(due: string): number {
-  const today = new Date();
+/** Whole days from `from` (today by default) until the due date. Negative means overdue. */
+export function daysUntil(due: string, from: Date = new Date()): number {
+  const today = new Date(from);
   today.setHours(0, 0, 0, 0);
   const target = new Date(`${due}T00:00:00`);
   return Math.round((target.getTime() - today.getTime()) / 86_400_000);
