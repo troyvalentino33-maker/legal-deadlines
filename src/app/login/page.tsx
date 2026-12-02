@@ -1,21 +1,22 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { login } from "../auth-actions";
 import styles from "../auth.module.css";
 
-export default async function LoginPage({
+export default function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const { error } = await searchParams;
-
   return (
     <div className={styles.page}>
       <div className={styles.card}>
         <h1 className={styles.title}>Log in</h1>
         <p className={styles.sub}>Welcome back to your deadline tracker.</p>
 
-        {error === "invalid" && <div className={styles.error}>Wrong email or password.</div>}
+        <Suspense fallback={null}>
+          <LoginError searchParams={searchParams} />
+        </Suspense>
 
         <form action={login}>
           <label className={styles.field}>
@@ -43,4 +44,11 @@ export default async function LoginPage({
       </div>
     </div>
   );
+}
+
+// Reading searchParams is request-time data, so it streams in behind Suspense.
+async function LoginError({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+  if (error !== "invalid") return null;
+  return <div className={styles.error}>Wrong email or password.</div>;
 }

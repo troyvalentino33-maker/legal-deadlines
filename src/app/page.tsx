@@ -14,34 +14,46 @@ function badgeClass(days: number): string {
   return styles.badgeOk;
 }
 
-export default async function Home() {
+export default function Home() {
+  return (
+    <div className={styles.page}>
+      <div className={styles.shell}>
+        {/* Reading the session cookie can't be prerendered, so it streams in
+            behind a Suspense boundary while the static shell loads instantly. */}
+        <Suspense fallback={<div className={styles.empty}>Loading…</div>}>
+          <AuthenticatedHome />
+        </Suspense>
+      </div>
+    </div>
+  );
+}
+
+async function AuthenticatedHome() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
   return (
-    <div className={styles.page}>
-      <div className={styles.shell}>
-        <header className={styles.header}>
-          <div className={styles.headerTop}>
-            <h1 className={styles.title}>Deadline tracker</h1>
-            <div className={styles.account}>
-              <span className={styles.user}>{user.email}</span>
-              <form action={logout}>
-                <button className={styles.logout} type="submit">
-                  Log out
-                </button>
-              </form>
-            </div>
+    <>
+      <header className={styles.header}>
+        <div className={styles.headerTop}>
+          <h1 className={styles.title}>Deadline tracker</h1>
+          <div className={styles.account}>
+            <span className={styles.user}>{user.email}</span>
+            <form action={logout}>
+              <button className={styles.logout} type="submit">
+                Log out
+              </button>
+            </form>
           </div>
-          <p className={styles.subtitle}>
-            Never miss a filing or hearing date. Saved on the server, so it works from any device.
-          </p>
-        </header>
-        <Suspense fallback={<div className={styles.empty}>Loading deadlines…</div>}>
-          <Dashboard userId={user.id} />
-        </Suspense>
-      </div>
-    </div>
+        </div>
+        <p className={styles.subtitle}>
+          Never miss a filing or hearing date. Saved on the server, so it works from any device.
+        </p>
+      </header>
+      <Suspense fallback={<div className={styles.empty}>Loading deadlines…</div>}>
+        <Dashboard userId={user.id} />
+      </Suspense>
+    </>
   );
 }
 

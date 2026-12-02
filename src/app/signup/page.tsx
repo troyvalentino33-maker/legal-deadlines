@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { signup } from "../auth-actions";
 import styles from "../auth.module.css";
@@ -7,20 +8,20 @@ const ERRORS: Record<string, string> = {
   exists: "That email is already registered.",
 };
 
-export default async function SignupPage({
+export default function SignupPage({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const { error } = await searchParams;
-
   return (
     <div className={styles.page}>
       <div className={styles.card}>
         <h1 className={styles.title}>Create your account</h1>
         <p className={styles.sub}>Your deadlines stay private to you.</p>
 
-        {error && <div className={styles.error}>{ERRORS[error] ?? "Something went wrong."}</div>}
+        <Suspense fallback={null}>
+          <SignupError searchParams={searchParams} />
+        </Suspense>
 
         <form action={signup}>
           <label className={styles.field}>
@@ -49,4 +50,11 @@ export default async function SignupPage({
       </div>
     </div>
   );
+}
+
+// Reading searchParams is request-time data, so it streams in behind Suspense.
+async function SignupError({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+  if (!error) return null;
+  return <div className={styles.error}>{ERRORS[error] ?? "Something went wrong."}</div>;
 }
