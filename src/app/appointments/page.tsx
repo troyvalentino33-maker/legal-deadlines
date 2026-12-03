@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import styles from "../page.module.css";
 import { getCurrentUser } from "@/lib/auth";
 import { listAppointments } from "@/lib/db";
 import { daysUntil } from "@/lib/deadlines";
+import { FREE_APPOINTMENT_LIMIT, PLAN_NAMES, isPro, type Plan } from "@/lib/plans";
 import { dateLabel, timeLabel, whenLabel, type Appointment } from "@/lib/appointments";
 import { addAppointment, editAppointment, removeAppointment } from "../appointment-actions";
 import { logout } from "../auth-actions";
@@ -31,6 +33,8 @@ export default function AppointmentsPage() {
 }
 
 async function AuthenticatedAppointments() {
+  // Session is request-time data; opt this boundary out of prerender.
+  await connection();
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
@@ -43,6 +47,12 @@ async function AuthenticatedAppointments() {
             <h1 className={styles.title}>Appointments</h1>
           </div>
           <div className={styles.account}>
+            <Link
+              href="/pricing"
+              className={`${styles.planBadge} ${isPro(user.plan) ? styles.planBadgePro : ""}`}
+            >
+              {PLAN_NAMES[user.plan]} plan
+            </Link>
             <span className={styles.user}>{user.email}</span>
             <form action={logout}>
               <button className={styles.logout} type="submit">
@@ -57,16 +67,17 @@ async function AuthenticatedAppointments() {
         </p>
       </header>
       <Suspense fallback={<div className={styles.empty}>Loading appointments…</div>}>
-        <AppointmentsBoard userId={user.id} />
+        <AppointmentsBoard userId={user.id} plan={user.plan} />
       </Suspense>
     </>
   );
 }
 
-async function AppointmentsBoard({ userId }: { userId: number }) {
+async function AppointmentsBoard({ userId, plan }: { userId: number; plan: Plan }) {
   // Read freshly on every request instead of at build time.
   await connection();
   const items = listAppointments(userId);
+  const atLimit = plan === "free" && items.length >= FREE_APPOINTMENT_LIMIT;
 
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -90,6 +101,25 @@ async function AppointmentsBoard({ userId }: { userId: number }) {
 
   return (
     <>
+      {plan === "free" && !atLimit ? (
+        <div className={styles.usage}>
+          Free plan · {items.length} of {FREE_APPOINTMENT_LIMIT} appointments used ·{" "}
+          <Link href="/pricing">Upgrade</Link>
+        </div>
+      ) : null}
+
+      {atLimit ? (
+        <div className={styles.upgrade}>
+          <div className={styles.upgradeText}>
+            <strong>You&rsquo;ve reached the Free plan limit.</strong> Free keeps up to{" "}
+            {FREE_APPOINTMENT_LIMIT} appointments. Upgrade to Pro for unlimited appointments
+            and deadlines.
+          </div>
+          <Link className={styles.upgradeBtn} href="/pricing">
+            Upgrade to Pro
+          </Link>
+        </div>
+      ) : (
       <form className={styles.form} action={addAppointment}>
         <div className={styles.formRow}>
           <label className={styles.field}>
@@ -128,6 +158,7 @@ async function AppointmentsBoard({ userId }: { userId: number }) {
           Add appointment
         </button>
       </form>
+      )}
 
       {items.length === 0 ? (
         <div className={styles.empty}>No appointments yet. Add your first one above.</div>

@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import type { Deadline, DeadlineKind, Repeat } from "./deadlines";
 import type { Appointment } from "./appointments";
+import type { Plan } from "./plans";
 
 const globalForDb = globalThis as unknown as { deadlineDb?: DatabaseSync };
 
@@ -58,6 +59,7 @@ function open(): DatabaseSync {
   `);
   ensureColumn(db, "deadlines", "user_id", "INTEGER");
   ensureColumn(db, "deadlines", "repeat", "TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, "users", "plan", "TEXT NOT NULL DEFAULT 'free'");
   return db;
 }
 
@@ -68,7 +70,7 @@ function getDb(): DatabaseSync {
 
 /* ---------- users ---------- */
 
-export type User = { id: number; email: string };
+export type User = { id: number; email: string; plan: Plan };
 type UserRow = { id: number; email: string; password_hash: string };
 
 export function createUser(email: string, passwordHash: string): User | null {
@@ -76,7 +78,7 @@ export function createUser(email: string, passwordHash: string): User | null {
     const info = getDb()
       .prepare("INSERT INTO users (email, password_hash, created_at) VALUES (?, ?, ?)")
       .run(email, passwordHash, new Date().toISOString());
-    return { id: Number(info.lastInsertRowid), email };
+    return { id: Number(info.lastInsertRowid), email, plan: "free" };
   } catch {
     return null; // email already registered
   }
@@ -90,7 +92,7 @@ export function findUserByEmail(email: string): UserRow | null {
 }
 
 export function findUserById(id: number): User | null {
-  const row = getDb().prepare("SELECT id, email FROM users WHERE id = ?").get(id) as
+  const row = getDb().prepare("SELECT id, email, plan FROM users WHERE id = ?").get(id) as
     | User
     | undefined;
   return row ?? null;
@@ -169,6 +171,14 @@ export function listDeadlines(userId: number): Deadline[] {
     if (a.done !== b.done) return a.done ? 1 : -1;
     return a.due.localeCompare(b.due);
   });
+}
+
+/** How many unfinished deadlines this account is currently tracking. */
+export function countOpenDeadlines(userId: number): number {
+  const row = getDb()
+    .prepare("SELECT COUNT(*) AS n FROM deadlines WHERE user_id = ? AND done = 0")
+    .get(userId) as { n: number };
+  return row.n;
 }
 
 export function getDeadline(userId: number, id: number): Deadline | null {
@@ -263,6 +273,14 @@ export function listAppointments(userId: number): Appointment[] {
   return rows
     .map(toAppointment)
     .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+}
+
+/** How many appointments this account is currently holding. */
+export function countAppointments(userId: number): number {
+  const row = getDb()
+    .prepare("SELECT COUNT(*) AS n FROM appointments WHERE user_id = ?")
+    .get(userId) as { n: number };
+  return row.n;
 }
 
 export function insertAppointment(

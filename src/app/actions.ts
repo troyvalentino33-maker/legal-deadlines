@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import {
+  countOpenDeadlines,
   deleteDeadline,
   getDeadline,
   insertDeadline,
@@ -11,6 +13,7 @@ import {
   updateDeadline,
 } from "@/lib/db";
 import { KINDS, REPEATS, nextDue, type DeadlineKind, type Repeat } from "@/lib/deadlines";
+import { FREE_DEADLINE_LIMIT } from "@/lib/plans";
 
 function parseRepeat(raw: string): Repeat {
   return REPEATS.some((r) => r.value === raw) ? (raw as Repeat) : "";
@@ -19,6 +22,11 @@ function parseRepeat(raw: string): Repeat {
 export async function addDeadline(formData: FormData) {
   const user = await getCurrentUser();
   if (!user) return;
+
+  // Free accounts stop at the limit; the page shows the upgrade prompt too.
+  if (user.plan === "free" && countOpenDeadlines(user.id) >= FREE_DEADLINE_LIMIT) {
+    redirect("/pricing");
+  }
 
   const title = String(formData.get("title") ?? "").trim();
   const due = String(formData.get("due") ?? "").trim();

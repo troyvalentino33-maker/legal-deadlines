@@ -1,8 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { deleteAppointment, insertAppointment, updateAppointment } from "@/lib/db";
+import {
+  countAppointments,
+  deleteAppointment,
+  insertAppointment,
+  updateAppointment,
+} from "@/lib/db";
+import { FREE_APPOINTMENT_LIMIT } from "@/lib/plans";
 
 function readFields(formData: FormData) {
   return {
@@ -18,6 +25,11 @@ function readFields(formData: FormData) {
 export async function addAppointment(formData: FormData) {
   const user = await getCurrentUser();
   if (!user) return;
+
+  // Free accounts stop at the limit; the page shows the upgrade prompt too.
+  if (user.plan === "free" && countAppointments(user.id) >= FREE_APPOINTMENT_LIMIT) {
+    redirect("/pricing");
+  }
 
   const a = readFields(formData);
   if (!a.title || !a.date) return;
