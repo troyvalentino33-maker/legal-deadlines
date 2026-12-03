@@ -8,10 +8,10 @@ export type Plan = "free" | "pro";
 export const PRO_PRICE_PER_MONTH = 15;
 
 /** How many open deadlines a free account may keep. */
-export const FREE_DEADLINE_LIMIT = 20;
+export const FREE_DEADLINE_LIMIT = 5;
 
 /** How many appointments a free account may keep. */
-export const FREE_APPOINTMENT_LIMIT = 20;
+export const FREE_APPOINTMENT_LIMIT = 5;
 
 export const PLAN_NAMES: Record<Plan, string> = { free: "Free", pro: "Pro" };
 
