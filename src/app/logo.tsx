@@ -1,4 +1,4 @@
-// The app's logo mark: a green badge with the scales of justice.
+// The app's logo mark: a bold "M" carrying the scales of justice, in Muntino green.
 // Kept as an inline SVG so it stays crisp everywhere and matches icon.svg.
 export function Logo({ className }: { className?: string }) {
   return (
@@ -18,16 +18,33 @@ export function Logo({ className }: { className?: string }) {
         </linearGradient>
       </defs>
       <rect width="32" height="32" rx="8" fill="url(#dl-logo-gradient)" />
-      <line x1="16" y1="7" x2="16" y2="23" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" />
-      <line x1="8" y1="8" x2="24" y2="8" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" />
-      <circle cx="16" cy="7" r="1.8" fill="#ffffff" />
-      <line x1="8" y1="8" x2="5.6" y2="14.5" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
-      <line x1="8" y1="8" x2="10.4" y2="14.5" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
-      <path d="M5.6 14.5h4.8a2.4 2.4 0 0 1-4.8 0z" fill="#ffffff" />
-      <line x1="24" y1="8" x2="21.6" y2="14.5" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
-      <line x1="24" y1="8" x2="26.4" y2="14.5" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" />
-      <path d="M21.6 14.5h4.8a2.4 2.4 0 0 1-4.8 0z" fill="#ffffff" />
-      <path d="M12.5 25.5h7l-1.2-2h-4.6z" fill="#ffffff" />
+
+      {/* Scales of justice, resting above the M */}
+      <g
+        stroke="#ffffff"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      >
+        <line x1="16" y1="8.6" x2="16" y2="10.8" />
+        <line x1="10.8" y1="10.8" x2="21.2" y2="10.8" />
+        <line x1="10.8" y1="10.8" x2="10.8" y2="12.9" />
+        <line x1="21.2" y1="10.8" x2="21.2" y2="12.9" />
+      </g>
+      <circle cx="16" cy="8" r="1.4" fill="#ffffff" />
+      <path d="M9 12.9h3.6a1.8 1.8 0 0 1-3.6 0z" fill="#ffffff" />
+      <path d="M19.4 12.9h3.6a1.8 1.8 0 0 1-3.6 0z" fill="#ffffff" />
+
+      {/* The M that carries the scales */}
+      <path
+        d="M9 25.5V15.5l7 5.6 7-5.6v10"
+        stroke="#ffffff"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
     </svg>
   );
 }
