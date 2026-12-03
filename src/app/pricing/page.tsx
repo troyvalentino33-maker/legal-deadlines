@@ -4,7 +4,8 @@ import {
   FREE_APPOINTMENT_LIMIT,
   FREE_DEADLINE_LIMIT,
   PRO_PERKS,
-  PRO_PRICE_PER_MONTH,
+  PRO_PRICE_DISPLAY,
+  PRO_PRICE_USD,
 } from "@/lib/plans";
 import styles from "./pricing.module.css";
 
@@ -36,7 +37,7 @@ export default function PricingPage() {
           <section className={styles.card}>
             <h2 className={styles.planName}>Free</h2>
             <div className={styles.price}>
-              <span className={styles.amount}>$0</span>
+              <span className={styles.amount}>KES 0</span>
               <span className={styles.per}>forever</span>
             </div>
             <p className={styles.cardNote}>Everything a solo practice needs to get organised.</p>
@@ -55,10 +56,12 @@ export default function PricingPage() {
             <div className={styles.ribbon}>Most popular</div>
             <h2 className={styles.planName}>Pro</h2>
             <div className={styles.price}>
-              <span className={styles.amount}>${PRO_PRICE_PER_MONTH}</span>
+              <span className={styles.amount}>{PRO_PRICE_DISPLAY}</span>
               <span className={styles.per}>/ lawyer / month</span>
             </div>
-            <p className={styles.cardNote}>For practices that run on the app every day.</p>
+            <p className={styles.cardNote}>
+              For practices that run on the app every day. About ${PRO_PRICE_USD}.
+            </p>
             <ul className={styles.features}>
               {PRO_PERKS.map((perk) => (
                 <li key={perk}>{perk}</li>
@@ -66,12 +69,14 @@ export default function PricingPage() {
             </ul>
             <div className={styles.proCta}>Upgrade to Pro — coming soon</div>
             <p className={styles.proNote}>
-              One-click payments open when the app launches. Cancel any time.
+              Pay by M-Pesa, Visa or Mastercard when the app launches. Cancel any time.
             </p>
           </section>
         </div>
 
-        <p className={styles.foot}>Prices in US dollars. No setup fees.</p>
+        <p className={styles.foot}>
+          Prices in Kenyan shillings. Pay by M-Pesa, Visa or Mastercard. No setup fees.
+        </p>
       </div>
     </div>
   );

@@ -4,8 +4,19 @@
 
 export type Plan = "free" | "pro";
 
-/** Pro price, in US dollars, per lawyer, per month. */
-export const PRO_PRICE_PER_MONTH = 15;
+/** Pro price, in Kenyan shillings, per lawyer, per month. */
+export const PRO_PRICE_KES = 2000;
+
+/** The same price in US dollars, shown only as a reference. */
+export const PRO_PRICE_USD = 15;
+
+/** Render a shilling amount the local way, e.g. 2000 -> "KES 2,000". */
+export function kes(amount: number): string {
+  return `KES ${amount.toLocaleString("en-US")}`;
+}
+
+/** How the Pro price is shown on the pricing page. */
+export const PRO_PRICE_DISPLAY = kes(PRO_PRICE_KES);
 
 /** How many open deadlines a free account may keep. */
 export const FREE_DEADLINE_LIMIT = 5;
