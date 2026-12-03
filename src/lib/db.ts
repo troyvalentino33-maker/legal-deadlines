@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import type { Deadline, DeadlineKind, Repeat } from "./deadlines";
+import type { Appointment } from "./appointments";
 
 const globalForDb = globalThis as unknown as { deadlineDb?: DatabaseSync };
 
@@ -43,6 +44,16 @@ function open(): DatabaseSync {
       user_id INTEGER NOT NULL,
       sent_on TEXT NOT NULL,
       UNIQUE(user_id, sent_on)
+    );
+    CREATE TABLE IF NOT EXISTS appointments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      matter TEXT NOT NULL DEFAULT '',
+      date TEXT NOT NULL,
+      time TEXT NOT NULL DEFAULT '',
+      location TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT ''
     );
   `);
   ensureColumn(db, "deadlines", "user_id", "INTEGER");
@@ -215,4 +226,68 @@ export function setDone(userId: number, id: number, done: boolean): void {
 
 export function deleteDeadline(userId: number, id: number): void {
   getDb().prepare("DELETE FROM deadlines WHERE id = ? AND user_id = ?").run(id, userId);
+}
+
+/* ---------- appointments (scoped to a user) ---------- */
+
+type ApptRow = {
+  id: number;
+  title: string;
+  matter: string;
+  date: string;
+  time: string;
+  location: string;
+  notes: string;
+};
+
+function toAppointment(r: ApptRow): Appointment {
+  return {
+    id: r.id,
+    title: r.title,
+    matter: r.matter,
+    date: r.date,
+    time: r.time,
+    location: r.location,
+    notes: r.notes,
+  };
+}
+
+export function listAppointments(userId: number): Appointment[] {
+  const rows = getDb()
+    .prepare(
+      "SELECT id, title, matter, date, time, location, notes FROM appointments WHERE user_id = ?",
+    )
+    .all(userId) as ApptRow[];
+
+  // Chronological, earliest first.
+  return rows
+    .map(toAppointment)
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+}
+
+export function insertAppointment(
+  userId: number,
+  a: { title: string; matter: string; date: string; time: string; location: string; notes: string },
+): void {
+  getDb()
+    .prepare(
+      "INSERT INTO appointments (user_id, title, matter, date, time, location, notes) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    )
+    .run(userId, a.title, a.matter, a.date, a.time, a.location, a.notes);
+}
+
+export function updateAppointment(
+  userId: number,
+  id: number,
+  a: { title: string; matter: string; date: string; time: string; location: string; notes: string },
+): void {
+  getDb()
+    .prepare(
+      "UPDATE appointments SET title = ?, matter = ?, date = ?, time = ?, location = ?, notes = ? WHERE id = ? AND user_id = ?",
+    )
+    .run(a.title, a.matter, a.date, a.time, a.location, a.notes, id, userId);
+}
+
+export function deleteAppointment(userId: number, id: number): void {
+  getDb().prepare("DELETE FROM appointments WHERE id = ? AND user_id = ?").run(id, userId);
 }

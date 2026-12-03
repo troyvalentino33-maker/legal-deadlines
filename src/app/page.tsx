@@ -9,6 +9,7 @@ import { addDeadline } from "./actions";
 import { logout } from "./auth-actions";
 import { DeadlineList } from "./deadline-list";
 import { Logo } from "./logo";
+import { Nav } from "./nav";
 
 function badgeClass(days: number): string {
   if (days < 0) return styles.badgeOverdue;
@@ -51,6 +52,7 @@ async function AuthenticatedHome() {
             </form>
           </div>
         </div>
+        <Nav active="deadlines" />
         <p className={styles.subtitle}>
           Never miss a filing or hearing date. Saved on the server, so it works from any device.
         </p>
