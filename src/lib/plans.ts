@@ -4,19 +4,37 @@
 
 export type Plan = "free" | "pro";
 
-/** Pro price, in Kenyan shillings, per lawyer, per month. */
-export const PRO_PRICE_KES = 2000;
+/** Currencies the pricing page can show. */
+export type CurrencyCode = "KES" | "USD" | "EUR" | "GBP" | "ZAR" | "NGN";
 
-/** The same price in US dollars, shown only as a reference. */
-export const PRO_PRICE_USD = 15;
+export type Currency = {
+  code: CurrencyCode;
+  /** Pro price per lawyer, per month, as a friendly rounded local amount. */
+  pro: number;
+};
 
-/** Render a shilling amount the local way, e.g. 2000 -> "KES 2,000". */
-export function kes(amount: number): string {
-  return `KES ${amount.toLocaleString("en-US")}`;
+/**
+ * Kenya is home, so KES is the base price. The other amounts are rounded
+ * local equivalents so a lawyer anywhere sees a familiar-looking price.
+ * Adjust any number here to re-price that market.
+ */
+export const CURRENCIES: readonly Currency[] = [
+  { code: "KES", pro: 2000 },
+  { code: "USD", pro: 15 },
+  { code: "EUR", pro: 14 },
+  { code: "GBP", pro: 12 },
+  { code: "ZAR", pro: 280 },
+  { code: "NGN", pro: 22000 },
+];
+
+/** Format an amount in a currency, e.g. (2000, "KES") -> "KES 2,000". */
+export function formatPrice(amount: number, code: CurrencyCode): string {
+  return new Intl.NumberFormat("en", {
+    style: "currency",
+    currency: code,
+    maximumFractionDigits: 0,
+  }).format(amount);
 }
-
-/** How the Pro price is shown on the pricing page. */
-export const PRO_PRICE_DISPLAY = kes(PRO_PRICE_KES);
 
 /** How many open deadlines a free account may keep. */
 export const FREE_DEADLINE_LIMIT = 5;
