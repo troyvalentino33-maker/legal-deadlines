@@ -7,6 +7,7 @@ import styles from "../auth.module.css";
 const ERRORS: Record<string, string> = {
   invalid: "Enter a valid email and a password of at least 8 characters.",
   exists: "That email is already registered.",
+  slow: "Too many sign-ups from this device. Please wait a little while and try again.",
 };
 
 export default function SignupPage({

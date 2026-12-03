@@ -53,6 +53,8 @@ export default function LoginPage({
 // Reading searchParams is request-time data, so it streams in behind Suspense.
 async function LoginError({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
-  if (error !== "invalid") return null;
-  return <div className={styles.error}>Wrong email or password.</div>;
+  if (error === "invalid") return <div className={styles.error}>Wrong email or password.</div>;
+  if (error === "slow")
+    return <div className={styles.error}>Too many attempts. Please wait a few minutes and try again.</div>;
+  return null;
 }
