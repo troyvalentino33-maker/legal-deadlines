@@ -45,7 +45,7 @@ async function AuthenticatedHome() {
         <div className={styles.headerTop}>
           <div className={styles.brand}>
             <Logo className={styles.logo} />
-            <h1 className={styles.title}>Deadline tracker</h1>
+            <h1 className={styles.title}>Muntino</h1>
           </div>
           <div className={styles.account}>
             <Link

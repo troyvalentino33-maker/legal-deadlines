@@ -68,10 +68,10 @@ export async function sendDueReminders(): Promise<ReminderResult[]> {
       subject,
       text: `You have ${count} deadline${count === 1 ? "" : "s"} needing attention:\n\n${plainLines.join(
         "\n",
-      )}\n\n— Deadline Tracker`,
+      )}\n\n— Muntino`,
       html: `<p>You have <strong>${count}</strong> deadline${
         count === 1 ? "" : "s"
-      } needing attention:</p><ul>${htmlItems}</ul><p>— Deadline Tracker</p>`,
+      } needing attention:</p><ul>${htmlItems}</ul><p>— Muntino</p>`,
     });
 
     if (!result.ok) {

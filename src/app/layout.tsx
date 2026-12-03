@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Deadline Tracker",
-  description: "Track court dates, hearings and filing deadlines in one place.",
+  title: "Muntino",
+  description: "Deadlines, appointments and documents for lawyers and advocates, in one place.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

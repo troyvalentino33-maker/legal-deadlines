@@ -13,7 +13,7 @@ import { logout } from "../auth-actions";
 import { Logo } from "../logo";
 import { Nav } from "../nav";
 
-export const metadata = { title: "Appointments · Deadline Tracker" };
+export const metadata = { title: "Appointments · Muntino" };
 
 function badgeClass(days: number): string {
   if (days === 0 || days === 1) return styles.badgeSoon;
@@ -44,7 +44,7 @@ async function AuthenticatedAppointments() {
         <div className={styles.headerTop}>
           <div className={styles.brand}>
             <Logo className={styles.logo} />
-            <h1 className={styles.title}>Appointments</h1>
+            <h1 className={styles.title}>Muntino</h1>
           </div>
           <div className={styles.account}>
             <Link

@@ -8,7 +8,7 @@ import {
 } from "@/lib/plans";
 import styles from "./pricing.module.css";
 
-export const metadata = { title: "Pricing · Deadline Tracker" };
+export const metadata = { title: "Pricing · Muntino" };
 
 export default function PricingPage() {
   return (
@@ -17,7 +17,7 @@ export default function PricingPage() {
         <header className={styles.top}>
           <Link className={styles.brand} href="/">
             <Logo className={styles.logo} />
-            <span className={styles.brandName}>Deadline Tracker</span>
+            <span className={styles.brandName}>Muntino</span>
           </Link>
           <nav className={styles.topNav}>
             <Link href="/login">Log in</Link>

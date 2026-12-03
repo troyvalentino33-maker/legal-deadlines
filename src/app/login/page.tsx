@@ -16,7 +16,7 @@ export default function LoginPage({
           <Logo className={styles.logo} />
           <h1 className={styles.title}>Log in</h1>
         </div>
-        <p className={styles.sub}>Welcome back to your deadline tracker.</p>
+        <p className={styles.sub}>Welcome back to Muntino.</p>
 
         <Suspense fallback={null}>
           <LoginError searchParams={searchParams} />

@@ -22,7 +22,7 @@ export type SendResult = {
 
 export async function sendEmail(msg: EmailMessage): Promise<SendResult> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.REMINDER_FROM ?? "Deadline Tracker <onboarding@resend.dev>";
+  const from = process.env.REMINDER_FROM ?? "Muntino <onboarding@resend.dev>";
 
   if (!apiKey) {
     console.log(
